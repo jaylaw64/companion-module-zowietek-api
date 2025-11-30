@@ -15,7 +15,9 @@ import {
 	AudioCodec_ID,
 	AudioInputType_ID,
 	AudioOutputType_ID,
-	AudioSampleRate_ID
+	AudioSampleRate_ID,
+	RecordingIndex,
+	RecordingStatus
 } from '../modules/enums.js'
 import { getZowieStatusLabel } from '../helpers/commonHelpers.js'
 
@@ -23,7 +25,8 @@ export enum FeedbackId {
 	getOutputInfo = 'getOutputInfo',
 	getAudioConfig = 'getAudioConfig',
 	getDeviceTime = 'getDeviceTime',
-	getTally = 'getTally'
+	getTally = 'getTally',
+	getRecordingTaskList = 'getRecordingTaskList'
 }
 
 export function UpdateFeedbacks(instance: ZowietekInstance): void {
@@ -71,7 +74,7 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 				if (
 					request.status === ZowieStatus.Successful ||
 					request.status === ZowieStatus.ModificationSuccessful
-					) {
+				) {
 					ConsoleLog(instance, `Learn Output Info: ${JSON.stringify(request.data)}`, LogLevel.DEBUG)
 					return {
 						...feedback.options,
@@ -89,8 +92,8 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 				const desiredAudio = feedback.options.audio_switch as string
 				const desiredLoop = feedback.options.loop_out_switch as string
 
-				if (instance.constants.outputInfo?.format === undefined || 
-					instance.constants.outputInfo?.audio_switch === undefined || 
+				if (instance.constants.outputInfo?.format === undefined ||
+					instance.constants.outputInfo?.audio_switch === undefined ||
 					instance.constants.outputInfo?.loop_out_switch === undefined) {
 					return false
 				}
@@ -126,8 +129,8 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 						{ id: AudioInputType_ID.HDMI_IN, label: 'HDMI IN' }
 					],
 					default: '0'
-					},
-					{
+				},
+				{
 					id: 'switch',
 					type: 'dropdown',
 					label: 'Audio Switch',
@@ -136,8 +139,8 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 						{ id: '1', label: 'On' }
 					],
 					default: '1'
-					},
-					{
+				},
+				{
 					id: 'codec',
 					type: 'dropdown',
 					label: 'Audio Codec',
@@ -147,8 +150,8 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 						{ id: AudioCodec_ID.G711A, label: 'G.711A' }
 					],
 					default: '0'
-					},
-					{
+				},
+				{
 					id: 'bitrate',
 					type: 'dropdown',
 					label: 'Audio Bitrate',
@@ -160,8 +163,8 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 						{ id: AudioBitrate_ID.BR_128000, label: '128000' }
 					],
 					default: '0'
-					},
-					{
+				},
+				{
 					id: 'sample_rate',
 					type: 'dropdown',
 					label: 'Audio Sample Rate',
@@ -173,8 +176,8 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 						{ id: AudioSampleRate_ID.SR_48000, label: '48000' }
 					],
 					default: '3'
-					},
-					{
+				},
+				{
 					id: 'channel',
 					type: 'dropdown',
 					label: 'Channel',
@@ -183,8 +186,8 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 						{ id: '2', label: 'Stereo' }
 					],
 					default: '2'
-					},
-					{
+				},
+				{
 					id: 'volume',
 					type: 'number',
 					label: 'Volume (0-100)',
@@ -193,8 +196,8 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 					default: 100,
 					step: 1,
 					required: true
-					},
-					{
+				},
+				{
 					id: 'ao_devtype',
 					type: 'dropdown',
 					label: 'Audio Output Type',
@@ -203,13 +206,13 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 						{ id: AudioOutputType_ID.HDMI, label: 'HDMI' }
 					],
 					default: '1'
-					}
+				}
 			],
 			learn: async (feedback, context) => {
 				const request = await instance.api.getAudioConfig();
 				if (
-				request.status === ZowieStatus.Successful ||
-				request.status === ZowieStatus.ModificationSuccessful
+					request.status === ZowieStatus.Successful ||
+					request.status === ZowieStatus.ModificationSuccessful
 				) {
 					ConsoleLog(instance, `Learn Audio Config: ${JSON.stringify(request.all)}`, LogLevel.DEBUG)
 					return {
@@ -238,7 +241,7 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 				const desiredVolume = Number(feedback.options.volume)
 				const desiredAO = feedback.options.ao_devtype as AudioOutputType_ID
 
-				if (instance.constants.audioConfig?.ai_type === undefined || 
+				if (instance.constants.audioConfig?.ai_type === undefined ||
 					instance.constants.audioConfig?.switch === undefined ||
 					instance.constants.audioConfig?.codec === undefined ||
 					instance.constants.audioConfig?.bitrate === undefined ||
@@ -286,9 +289,9 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 			learn: async (feedback, context) => {
 				const request = await instance.api.getDeviceTime()
 				if (
-          request.status === ZowieStatus.Successful ||
-          request.status === ZowieStatus.ModificationSuccessful
-        ) {
+					request.status === ZowieStatus.Successful ||
+					request.status === ZowieStatus.ModificationSuccessful
+				) {
 					const dt = request.data.time;
 					// Reconstruct ISO string from individual properties
 					const iso = new Date(Date.UTC(dt.year, dt.month - 1, dt.day, dt.hour, dt.minute, dt.second)).toISOString();
@@ -305,7 +308,7 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 				if (instance.constants.deviceTime?.iso === undefined) {
 					return false
 				}
-				
+
 				if (desiredTime === instance.constants.deviceTime?.iso) {
 					return true;
 				} else {
@@ -349,8 +352,8 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 			learn: async (feedback, context) => {
 				const request = await instance.api.getTallyParameters()
 				if (
-				request.status === ZowieStatus.Successful ||
-				request.status === ZowieStatus.ModificationSuccessful
+					request.status === ZowieStatus.Successful ||
+					request.status === ZowieStatus.ModificationSuccessful
 				) {
 					ConsoleLog(instance, `Learn Tally: ${JSON.stringify(request.data)}`, LogLevel.DEBUG)
 					return {
@@ -367,11 +370,11 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 				const desiredColor = feedback.options.color_id as string
 				const desiredMode = feedback.options.mode_id as string
 
-				if (instance.constants.tally?.color_id === undefined || 
+				if (instance.constants.tally?.color_id === undefined ||
 					instance.constants.tally?.mode_id === undefined) {
 					return false
 				}
-				
+
 				if (
 					instance.constants.tally?.color_id.toString() === desiredColor &&
 					instance.constants.tally?.mode_id.toString() === desiredMode
@@ -380,6 +383,86 @@ export function UpdateFeedbacks(instance: ZowietekInstance): void {
 				} else {
 					return false
 				}
+			}
+		},
+		[FeedbackId.getRecordingTaskList]: {
+			name: 'Recording Status',
+			type: 'boolean',
+			description: 'Feedback based on recording status.',
+			defaultStyle: {
+				color: combineRgb(255, 255, 255),
+				bgcolor: combineRgb(255, 165, 0)
+			},
+			showInvert: true,
+			options: [
+				{
+					id: 'index',
+					type: 'dropdown',
+					label: 'Device',
+					choices: [
+						{ id: RecordingIndex.usb1_0, label: 'USB' },
+						{ id: RecordingIndex.sdcard_0, label: 'SD Card' },
+						{ id: RecordingIndex.nas1_0, label: 'NAS' },
+					],
+					default: RecordingIndex.usb1_0,
+				},
+				{
+					id: 'status',
+					type: 'dropdown',
+					label: 'Status',
+					choices: [
+						{ id: RecordingStatus.stopped, label: 'Stopped' },
+						{ id: RecordingStatus.recording, label: 'Recording' },
+						{ id: RecordingStatus.paused, label: 'Paused' },
+						{ id: RecordingStatus.device_full, label: 'Device Full' },
+						{ id: RecordingStatus.no_device, label: 'No Device' },
+						{ id: RecordingStatus.no_source, label: 'No Signal Source' },],
+					default: RecordingIndex.usb1_0,
+				},
+
+			],
+			learn: async (feedback, context) => {
+				const response = await instance.api.getRecordingTaskList()
+				if (
+					response.status === ZowieStatus.Successful ||
+					response.status === ZowieStatus.ModificationSuccessful
+				) {
+					ConsoleLog(instance, `Learn Recording Config: ${JSON.stringify(response)}`, LogLevel.DEBUG)
+					let learnedIndex = RecordingIndex.usb1_0
+					let learnedStatus = RecordingStatus.no_device
+					if (response.data.length > 0) {
+						learnedIndex = response.data[0].index
+						learnedStatus = response.data[0].status
+					}
+					return {
+						...feedback.options,
+						index: learnedIndex,
+						status: learnedStatus
+					}
+				} else {
+					ConsoleLog(instance, `Failed to learn Recording Config: ${getZowieStatusLabel(response.status)}`, LogLevel.ERROR)
+					return undefined
+				}
+			},
+			callback: async (feedback, context) => {
+				let result = false
+				const desiredIndex = feedback.options.index as RecordingIndex
+				const desiredStatus = feedback.options.status as RecordingStatus
+				ConsoleLog(instance, `Desired values index: ${desiredIndex} status: ${desiredStatus}}`, LogLevel.DEBUG)
+				if ('data' in instance.constants.recordingTaskList) {
+					ConsoleLog(instance, "About to loop", LogLevel.DEBUG)
+					instance.constants.recordingTaskList.data.forEach((o: any) => {
+						ConsoleLog(instance, `About Looping index: ${o.index} status: ${o.status}`, LogLevel.DEBUG)
+						if (o.index == desiredIndex && o.status == desiredStatus) {
+							ConsoleLog(instance, "RecordingTaskList setting result to true", LogLevel.DEBUG)
+							result = true
+						}
+					});
+				} else {
+					ConsoleLog(instance, "No data")
+				}
+				ConsoleLog(instance, `RecordingTaskList feedback returning: ${result}`, LogLevel.DEBUG)
+				return result
 			}
 		}
 	}

@@ -1107,7 +1107,7 @@ export function UpdateActions(instance: ZowietekInstance): void {
 
     [ActionId.recordControl]: {
       name: 'Recording Control',
-      description: 'Start or stop a recording task.',
+      description: 'Start or stop a foo7 recording task.',
       options: [
         {
           id: 'index',
@@ -1134,6 +1134,7 @@ export function UpdateActions(instance: ZowietekInstance): void {
         },
       ],
       callback: async (ev, context) => {
+        ConsoleLog(instance, `Recording sending`, LogLevel.DEBUG)
         const request = await instance.api.startStopRecording({
           index: ev.options.index as RecordingIndex,
           enable: ev.options.command as RecordingCommand,

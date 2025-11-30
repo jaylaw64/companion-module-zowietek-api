@@ -35,7 +35,8 @@ export class ZowietekInstance extends InstanceBase<ModuleConfig> {
 			outputInfo: {},
 			audioConfig: {},
 			deviceTime: {},
-			tally: {}
+			tally: {},
+			recordingTaskList: {}
 		};
 		this.connected = false;
 		this.api;

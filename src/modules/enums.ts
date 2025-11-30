@@ -323,6 +323,15 @@ export enum PTZOpID {
 	sdcard_0 = "sdcard_0",
 	nas1_0 = "nas1_0",
   }
+
+  export enum RecordingStatus {
+	stopped = 0,
+	recording = 1,
+	paused = 2,
+	device_full = 3,
+	no_device = 4,
+	no_source = 5
+  }
   
   // Stream type.
   export enum StreamType {

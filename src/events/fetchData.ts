@@ -9,14 +9,15 @@ export async function fetchData(instance: ZowietekInstance): Promise<void> {
 		return;
 	}
 
-	const [getOutputInfo, getAudioConfig, getDeviceTime, getTally] = await Promise.all([
+	const [getOutputInfo, getAudioConfig, getDeviceTime, getTally, getRecordingTaskList] = await Promise.all([
 		instance.api.getOutputInfo(),
 		instance.api.getAudioConfig(),
 		instance.api.getDeviceTime(),
 		instance.api.getTallyParameters(),
+		instance.api.getRecordingTaskList(),
 	]);
 
-    //Fetch Output Info
+	//Fetch Output Info
 	if (getOutputInfo.status === ZowieStatus.Successful || getOutputInfo.status === ZowieStatus.ModificationSuccessful) {
 		//ConsoleLog(instance, `Feedback Output Info: ${JSON.stringify(getOutputInfo.data)}`, LogLevel.DEBUG);
 		Object.assign(instance.constants.outputInfo, getOutputInfo.data);
@@ -26,7 +27,7 @@ export async function fetchData(instance: ZowietekInstance): Promise<void> {
 	}
 
 
-    //Fetch Audio Config
+	//Fetch Audio Config
 	if (getAudioConfig.status === ZowieStatus.Successful || getAudioConfig.status === ZowieStatus.ModificationSuccessful) {
 		//ConsoleLog(instance, `Feedback Audio Config: ${JSON.stringify(getAudioConfig.all)}`, LogLevel.DEBUG);
 		Object.assign(instance.constants.audioConfig, {
@@ -45,7 +46,7 @@ export async function fetchData(instance: ZowietekInstance): Promise<void> {
 		ConsoleLog(instance, `Failed to get Audio Config: ${getZowieStatusLabel(getAudioConfig.status)}`, LogLevel.ERROR);
 	}
 
-    //Fetch Device Time
+	//Fetch Device Time
 	if (getDeviceTime.status === ZowieStatus.Successful || getDeviceTime.status === ZowieStatus.ModificationSuccessful) {
 		const dt = getDeviceTime.data.time;
 		instance.constants.deviceTime.iso = new Date(Date.UTC(dt.year, dt.month - 1, dt.day, dt.hour, dt.minute, dt.second)).toISOString();
@@ -54,7 +55,7 @@ export async function fetchData(instance: ZowietekInstance): Promise<void> {
 		ConsoleLog(instance, `Failed to get Device Time: ${getZowieStatusLabel(getDeviceTime.status)}`, LogLevel.ERROR);
 	}
 
-    //Fetch Tally
+	//Fetch Tally
 	if (getTally.status === ZowieStatus.Successful || getTally.status === ZowieStatus.ModificationSuccessful) {
 		//ConsoleLog(instance, `Feedback Tally: ${JSON.stringify(getTally.data)}`, LogLevel.DEBUG);
 		Object.assign(instance.constants.tally, {
@@ -65,4 +66,25 @@ export async function fetchData(instance: ZowietekInstance): Promise<void> {
 	} else {
 		ConsoleLog(instance, `Failed to get Tally: ${getZowieStatusLabel(getTally.status)}`, LogLevel.ERROR);
 	}
+
+	//Fetch RecordingTaskList
+	ConsoleLog(instance, `querying recordinging task list`, LogLevel.DEBUG)
+	if (getRecordingTaskList.status === ZowieStatus.Successful || getRecordingTaskList.status === ZowieStatus.ModificationSuccessful) {
+		ConsoleLog(instance, `assigning recordinging task list:`, LogLevel.DEBUG)
+		console.log(getRecordingTaskList)
+		ConsoleLog(instance, `after status ${getRecordingTaskList.status}`, LogLevel.DEBUG)
+		ConsoleLog(instance, `after length ${getRecordingTaskList.data.length}`, LogLevel.DEBUG)
+		ConsoleLog(instance, `after data index${getRecordingTaskList.data[0].index}`, LogLevel.DEBUG)
+		ConsoleLog(instance, `after data status${getRecordingTaskList.data[0].status}`, LogLevel.DEBUG)
+		Object.assign(instance.constants.recordingTaskList, {
+			data: getRecordingTaskList.data
+		});
+		ConsoleLog(instance, `after assign status: ${instance.constants.recordingTaskList.data[0].status}`, LogLevel.DEBUG)
+		ConsoleLog(instance, `checking recordinging task list: ${instance.constants.recordingTaskList.data}`, LogLevel.ERROR)
+		instance.checkFeedbacks(FeedbackId.getRecordingTaskList);
+		ConsoleLog(instance, `after checking recordinging task list`, LogLevel.ERROR)
+	} else {
+		ConsoleLog(instance, `Failed to get Tally: ${getZowieStatusLabel(getTally.status)}`, LogLevel.ERROR);
+	}
+
 }
